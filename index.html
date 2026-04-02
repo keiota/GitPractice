@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>じゃんけん</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    /* ── Title editor ── */
+    #title-input {
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      border: 2px dashed #90b4d4;
+      border-radius: 8px;
+      padding: 6px 16px;
+      width: 100%;
+      max-width: 500px;
+      background: #fff;
+      color: #1a3a5c;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 8px;
+    }
+    #title-input:focus { border-color: #2980b9; }
+    .hint { font-size: 0.75rem; color: #888; margin-bottom: 24px; }
+
+    /* ── Game card ── */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+      padding: 28px 32px;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 { font-size: 1.1rem; color: #555; margin-bottom: 20px; text-align: center; }
+
+    /* ── Choices ── */
+    .choices {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .choice-btn {
+      font-size: 2.6rem;
+      background: #eaf2fb;
+      border: 3px solid transparent;
+      border-radius: 50%;
+      width: 80px;
+      height: 80px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .choice-btn:hover { transform: scale(1.12); border-color: #2980b9; }
+    .choice-btn:active { transform: scale(0.96); }
+
+    /* ── Result area ── */
+    .battle {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      font-size: 3rem;
+      margin-bottom: 16px;
+      min-height: 80px;
+    }
+    .vs { font-size: 1.1rem; font-weight: 700; color: #999; }
+
+    #result-text {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      min-height: 2rem;
+    }
+    .win  { color: #27ae60; }
+    .lose { color: #e74c3c; }
+    .draw { color: #f39c12; }
+
+    /* ── Score ── */
+    .score-row {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-top: 20px;
+    }
+    .score-box { text-align: center; }
+    .score-box .label { font-size: 0.75rem; color: #888; }
+    .score-box .value { font-size: 1.6rem; font-weight: 700; color: #2c3e50; }
+
+    #reset-btn {
+      display: block;
+      margin: 20px auto 0;
+      padding: 8px 28px;
+      border: none;
+      border-radius: 20px;
+      background: #ecf0f1;
+      color: #555;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #reset-btn:hover { background: #d5dbdb; }
+
+    /* ── Git commands card ── */
+    .git-card {
+      background: #1e2a38;
+      color: #cdd9e5;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+      padding: 24px 32px;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 24px;
+    }
+    .git-card h2 { font-size: 1rem; color: #7ec8e3; margin-bottom: 16px; letter-spacing: 0.05em; }
+
+    .git-row { margin-bottom: 14px; }
+    .git-row label {
+      display: block;
+      font-size: 0.72rem;
+      color: #7ec8e3;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .git-input-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .git-input-wrap input {
+      flex: 1;
+      background: #2c3e50;
+      border: 1px solid #3d556e;
+      border-radius: 6px;
+      color: #e8f4f8;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.88rem;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .git-input-wrap input:focus { border-color: #7ec8e3; }
+    .copy-btn {
+      background: #2c3e50;
+      border: 1px solid #3d556e;
+      border-radius: 6px;
+      color: #7ec8e3;
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #3d556e; }
+    .copy-btn.copied { color: #2ecc71; border-color: #2ecc71; }
+
+    .static-cmd {
+      background: #2c3e50;
+      border: 1px solid #3d556e;
+      border-radius: 6px;
+      color: #e8f4f8;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.88rem;
+      padding: 7px 10px;
+      flex: 1;
+      user-select: all;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Editable title -->
+  <input id="title-input" type="text" value="✊ じゃんけん ✌️" aria-label="App title" />
+  <p class="hint">タイトルを編集できます（Edit the title above）</p>
+
+  <!-- Game -->
+  <div class="card">
+    <h2>グー・チョキ・パーを選んでね！</h2>
+    <div class="choices">
+      <button class="choice-btn" data-choice="rock"     title="グー（Rock）"    >✊</button>
+      <button class="choice-btn" data-choice="scissors" title="チョキ（Scissors）">✌️</button>
+      <button class="choice-btn" data-choice="paper"    title="パー（Paper）"   >🖐️</button>
+    </div>
+
+    <div class="battle">
+      <span id="player-emoji">❓</span>
+      <span class="vs">VS</span>
+      <span id="cpu-emoji">❓</span>
+    </div>
+    <div id="result-text"></div>
+
+    <div class="score-row">
+      <div class="score-box">
+        <div class="label">あなた / You</div>
+        <div class="value" id="score-win">0</div>
+      </div>
+      <div class="score-box">
+        <div class="label">引き分け / Draw</div>
+        <div class="value" id="score-draw">0</div>
+      </div>
+      <div class="score-box">
+        <div class="label">CPU</div>
+        <div class="value" id="score-lose">0</div>
+      </div>
+    </div>
+
+    <button id="reset-btn">リセット / Reset</button>
+  </div>
+
+  <!-- Git commands -->
+  <div class="git-card">
+    <h2>🛠 Git Commands</h2>
+
+    <!-- git add -->
+    <div class="git-row">
+      <label>git add</label>
+      <div class="git-input-wrap">
+        <input id="cmd-add" type="text" value="git add ." />
+        <button class="copy-btn" data-target="cmd-add">Copy</button>
+      </div>
+    </div>
+
+    <!-- git commit -->
+    <div class="git-row">
+      <label>git commit</label>
+      <div class="git-input-wrap">
+        <input id="cmd-commit" type="text" value='git commit -m "Your message here"' />
+        <button class="copy-btn" data-target="cmd-commit">Copy</button>
+      </div>
+    </div>
+
+    <!-- git push -->
+    <div class="git-row">
+      <label>git push</label>
+      <div class="git-input-wrap">
+        <input id="cmd-push" type="text" value="git push origin main" />
+        <button class="copy-btn" data-target="cmd-push">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ── Game logic ── */
+    const EMOJI   = { rock: '✊', scissors: '✌️', paper: '🖐️' };
+    const CHOICES = ['rock', 'scissors', 'paper'];
+
+    let wins = 0, draws = 0, losses = 0;
+
+    const playerEl  = document.getElementById('player-emoji');
+    const cpuEl     = document.getElementById('cpu-emoji');
+    const resultEl  = document.getElementById('result-text');
+    const winEl     = document.getElementById('score-win');
+    const drawEl    = document.getElementById('score-draw');
+    const loseEl    = document.getElementById('score-lose');
+
+    function judge(player, cpu) {
+      if (player === cpu) return 'draw';
+      if (
+        (player === 'rock'     && cpu === 'scissors') ||
+        (player === 'scissors' && cpu === 'paper')    ||
+        (player === 'paper'    && cpu === 'rock')
+      ) return 'win';
+      return 'lose';
+    }
+
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const player = btn.dataset.choice;
+        const cpu    = CHOICES[Math.floor(Math.random() * 3)];
+        const result = judge(player, cpu);
+
+        playerEl.textContent = EMOJI[player];
+        cpuEl.textContent    = EMOJI[cpu];
+
+        resultEl.className = result;
+        if (result === 'win') {
+          resultEl.textContent = '🎉 あなたの勝ち！You win!';
+          wins++;
+        } else if (result === 'lose') {
+          resultEl.textContent = '😢 CPUの勝ち。CPU wins.';
+          losses++;
+        } else {
+          resultEl.textContent = '🤝 引き分け！Draw!';
+          draws++;
+        }
+
+        winEl.textContent  = wins;
+        drawEl.textContent = draws;
+        loseEl.textContent = losses;
+      });
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      wins = draws = losses = 0;
+      winEl.textContent  = '0';
+      drawEl.textContent = '0';
+      loseEl.textContent = '0';
+      playerEl.textContent = '❓';
+      cpuEl.textContent    = '❓';
+      resultEl.textContent = '';
+      resultEl.className   = '';
+    });
+
+    /* ── Copy buttons ── */
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        navigator.clipboard.writeText(input.value).then(() => {
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+            btn.classList.remove('copied');
+          }, 1500);
+        }).catch(() => {
+          btn.textContent = 'Failed';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
